@@ -6,7 +6,7 @@
 <title>3D Gallery</title>
 <meta name="description" content="Acrylic paintings brought to life in 3D with Claude Opus 5.6.">
 <meta name="robots" content="noindex">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='black'/><circle cx='16' cy='16' r='7' fill='white'/></svg>">
+<link rel="icon" type="image/png" href="images/logo.png"><link rel="apple-touch-icon" href="images/logo-phone.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Viaoda+Libre&display=swap" rel="stylesheet">
 <style>
@@ -24,7 +24,7 @@
   .piece { display: block; border-radius: 8px; transition: opacity .5s var(--move); touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; } .piece:active { cursor: grabbing; }
   .art { display: block; position: relative; width: var(--side); height: var(--side); margin: 0 auto; perspective: calc(var(--side) * 4.2); transition: transform .7s var(--move); }
   .cube { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; } .gone .cube, .gone .floor { opacity: 0; }
-  .cube i { position: absolute; inset: 0; background-size: cover; backface-visibility: hidden; transform: var(--turn) translateZ(calc(var(--side) / 2 - .5px)); }
+  .cube i { position: absolute; inset: 0; background-position: center; background-size: cover; backface-visibility: hidden; transform: var(--turn) translateZ(calc(var(--side) / 2 - .5px)); }
   .cube i::after { content: ''; position: absolute; inset: 0; background: #000; opacity: var(--shade, 0); }
   .floor { position: absolute; left: 0; right: 0; top: 118%; height: 14%; border-radius: 50%; background: #000; opacity: .5; filter: blur(16px); }
   @media (hover: hover) { .wall:has(.piece:hover) .piece:not(:hover) { opacity: .35; } .piece:hover .art { transform: scale(1.06); } }
@@ -69,6 +69,7 @@
   .inside::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: rgb(6 10 32 / .3); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); opacity: 0; transition: opacity .35s var(--move); } .inside:is(.loading, .failed)::after { opacity: 1; } /* the painting blurs while its scene loads */
   .status, .leave { position: absolute; z-index: 2; border-radius: 24px; padding: 8px 20px; color: var(--ice); background: rgb(6 10 32 / .78); border: .5px solid rgb(207 221 255 / .34); opacity: 0; transition: opacity .5s var(--move), background .3s var(--move), transform .5s var(--move); }
   .open .leave { opacity: 1; transition-delay: .4s, 0s, 0s; } .leave { left: 64px; top: 32px; display: inline-flex; align-items: center; gap: 8px; } .leave:hover { background: rgb(30 42 92 / .9); } .leave:active { transform: scale(.98); } .leave svg { width: 20px; height: 20px; }
+  .mute { left: auto; right: 64px; } .mute .cross, .mute.off .waves { display: none; } .mute.off .cross { display: inline; }
   .status { left: 50%; top: 50%; translate: -50% -50%; width: max-content; max-width: calc(100% - 48px); text-align: center; pointer-events: none; } .loading .status { opacity: 1; animation: breathe 1.8s ease-in-out infinite alternate; } .failed .status { opacity: 1; } @keyframes breathe { from { opacity: 1; } to { opacity: .55; } }
   @media (max-width: 760px) {
     main { padding: 88px 24px 24px; gap: 28px; justify-content: flex-start; }
@@ -77,7 +78,7 @@
     .site { right: 24px; top: 8px; }
     .words { left: 24px; right: 24px; top: auto; bottom: 32px; transform: none; width: auto; } .name { font-size: min(25vw, 9rem, 17svh); } .words p { margin-top: 32px; } #start { margin-top: 24px; }
     .dark .piece:nth-child(1) { transform: translate(calc(var(--side) * -.44), calc(28svh - 120px - var(--side) * .5)) scale(.6); } .dark .piece:nth-child(2) { transform: translate(0, calc(12svh - 216px - var(--side) * 1.5)) scale(.6); } .dark .piece:nth-child(3) { transform: translate(calc(var(--side) * .44), calc(28svh - 312px - var(--side) * 2.5)) scale(.6); }
-    .leave { left: 24px; top: 16px; }
+    .leave { left: 24px; top: 16px; } .mute { left: auto; right: 24px; }
   }
   @media (prefers-reduced-motion: reduce) { .name, .water i, .loading .status { animation: none; } .hint { transition: none; } .art, .piece, .inside img, .glass, .water, .glass svg { transition-property: opacity; } }
 </style>
@@ -88,9 +89,9 @@
   <button class="back glass button-lg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg>Go back</button>
   <h2 class="hint button-lg">Click any artwork to explore :)</h2>
   <section class="wall" aria-label="Paintings">
-    <button class="piece" data-title="Eyes for sale" data-src="images/eyes.jpg" data-scene="scenes/eyes/" data-alt="Painting of hanging televisions showing eyes and lips around a glowing bent figure" data-crops="50 50,100 50,50 50,0 50,50 0,50 100" aria-label="Eyes for sale. A cave of watching televisions. Step inside"><span class="art"><span class="floor"></span><span class="cube"></span></span></button>
-    <button class="piece" data-title="The watcher over the beds" data-src="images/watcher.jpg" data-scene="scenes/big-eye/" data-alt="Painting of a winged creature covered in eyes floating above a hill of empty beds" data-crops="50 38,50 100,50 38,50 0,50 0,50 100" aria-label="The watcher over the beds. Winged eyes above empty beds. Step inside"><span class="art"><span class="floor"></span><span class="cube"></span></span></button>
-    <button class="piece" data-title="The bulb between two worlds" data-src="images/bulb.jpg" data-scene="scenes/lightbulb/" data-alt="Painting of a light bulb, half glowing by a sea at sunset and half broken open in a garden" data-crops="50 50,100 50,50 50,0 50,0 50,100 50" aria-label="The bulb between two worlds. Half lit at sunset, half broken in a garden. Step inside"><span class="art"><span class="floor"></span><span class="cube"></span></span></button>
+    <button class="piece" data-title="Eyes for sale" data-src="images/eyes.jpg" data-scene="scenes/eyes/" data-alt="Painting of hanging televisions showing eyes and lips around a glowing bent figure" aria-label="Eyes for sale. A cave of watching televisions. Step inside"><span class="art"><span class="floor"></span><span class="cube"></span></span></button>
+    <button class="piece" data-title="The watcher over the beds" data-src="images/watcher.jpg" data-scene="scenes/big-eye/" data-alt="Painting of a winged creature covered in eyes floating above a hill of empty beds" aria-label="The watcher over the beds. Winged eyes above empty beds. Step inside"><span class="art"><span class="floor"></span><span class="cube"></span></span></button>
+    <button class="piece" data-title="The bulb between two worlds" data-src="images/bulb.jpg" data-scene="scenes/lightbulb/" data-alt="Painting of a light bulb, half glowing by a sea at sunset and half broken open in a garden" aria-label="The bulb between two worlds. Half lit at sunset, half broken in a garden. Step inside"><span class="art"><span class="floor"></span><span class="cube"></span></span></button>
   </section>
 </main>
 <section class="start">
@@ -99,9 +100,10 @@
     <p class="button-lg">I was thoroughly impressed by the 3D modeling abilities of Anthropic’s Opus&nbsp;5.6, so here are my own paintings, brought to life with its help&nbsp;:)</p><button id="start" class="glass button-lg">Get started<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button></div>
   <a class="site" href="https://arianna-liu.vercel.app" target="_blank" rel="noopener">Check out my personal site: <span>arianna-liu.vercel.app</span></a>
 </section>
-<dialog class="inside" aria-label="Chosen artwork"><img alt=""><p class="status button-lg" role="status"></p><button class="leave button-lg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg>Go back</button></dialog>
+<dialog class="inside" aria-label="Chosen artwork"><img alt=""><p class="status button-lg" role="status"></p><button class="leave button-lg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg>Go back</button><button class="leave mute button-lg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span></span></button></dialog>
 <script type="module">
   import { floating } from './start.js';
+  import { player } from './sound.js';
   const $ = s => document.querySelector(s), body = document.body, main = $('main'), inside = $('.inside'), big = $('.inside img');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const layer = floating($('.bits'), $('.cover'), still.matches, [$('.words'), $('.site')]); layer.play();
@@ -118,12 +120,12 @@
   // Go back, the browser's own Back button, or Escape takes one step back: from an artwork to the cubes, from the cubes to the start page
   if (history.state) history.replaceState(null, '');
   addEventListener('popstate', () => { const { lit = false, art } = history.state ?? {}; leaving = false; if (from && art === undefined) out(); if (lit === body.classList.contains('dark')) lights(lit); if (lit && art !== undefined && !from) go(list[art]); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !inside.open && !body.classList.contains('dark')) history.back(); }); $('#start').focus({ focusVisible: false });
-  // The cubes. Six sides each: front, right, back, left, top, bottom, every one showing its own part of the painting
+  // The cubes. Six sides each: front, right, back, left, top, bottom, every one showing the middle of the painting
   const TURNS = ['rotateY(0deg)', 'rotateY(90deg)', 'rotateY(180deg)', 'rotateY(-90deg)', 'rotateX(90deg)', 'rotateX(-90deg)'], OUT = [[0, 0, 1], [1, 0, 0], [0, 0, -1], [-1, 0, 0], [0, 1, 0], [0, -1, 0]], REST = -16, IDLE = still.matches ? 0 : 14, rad = Math.PI / 180;
   // Pictures try again if the connection drops, so no cube is left blank. The big versions wait until the page is up
   const load = async (url, tries = 4) => { for (let n = 0; n < tries; n++) { const img = new Image(), ok = new Promise(done => { img.onload = () => done(true); img.onerror = () => done(false); }); img.src = n ? `${url}?again=${n}` : url; if (await ok) return img.src; await new Promise(done => setTimeout(done, 300 * (n + 1))); } return url; };
   const list = [...document.querySelectorAll('.piece')].map((el, k) => { const cube = el.querySelector('.cube');
-    const faces = el.dataset.crops.split(',').map((c, i) => { const f = document.createElement('i'), [x, y] = c.split(' '); f.style.cssText = `--turn:${TURNS[i]};background-position:${x}% ${y}%`; cube.append(f); return f; });
+    const faces = TURNS.map(turn => { const f = document.createElement('i'); f.style.setProperty('--turn', turn); cube.append(f); return f; });
     const side = el.dataset.src.replace('.jpg', '-side.jpg'); load(side).then(url => faces.forEach(f => f.style.backgroundImage = `url(${url})`));
     return { el, cube, faces, x: REST, y: -34 + k * 26, speed: IDLE, held: false, home: null }; });
   const show = p => { p.cube.style.transform = `translateZ(calc(var(--side) / -2)) rotateX(${p.x}deg) rotateY(${p.y}deg)`; const [cx, sx, cy, sy] = [Math.cos(p.x * rad), Math.sin(p.x * rad), Math.cos(p.y * rad), Math.sin(p.y * rad)];
@@ -132,7 +134,7 @@
   let before = 0; (function spin(now) { const dt = Math.min(.05, (now - before) / 1000); before = now; if (!inside.classList.contains('open')) for (const p of list) { if (p.held) continue;
       if (p.home !== null) { const k = 1 - Math.exp(-dt * 11); p.y += (p.home - p.y) * k; p.x += -p.x * k; } else { p.speed += (IDLE - p.speed) * (1 - Math.exp(-dt * 1.6)); p.y += p.speed * dt; p.x += (REST - p.x) * (1 - Math.exp(-dt * 2.2)); } show(p); } requestAnimationFrame(spin); })(0);
   // Drag to spin, let go and it keeps turning. A press that doesn't move goes inside
-  let from = null, leaving = false, dragged = false;
+  const sound = player(); let from = null, leaving = false, dragged = false;
   for (const p of list) { let last = null, travel = 0;
     p.el.addEventListener('pointerdown', e => { if (e.button) return; last = [e.clientX, e.clientY, performance.now()]; travel = 0; dragged = false; });
     p.el.addEventListener('pointermove', e => { if (!last) return; const dx = e.clientX - last[0], dy = e.clientY - last[1], now = performance.now(); travel += Math.hypot(dx, dy); if (travel < 6) return; if (!p.held) { p.held = dragged = true; p.el.setPointerCapture(e.pointerId); }
@@ -141,10 +143,10 @@
     p.el.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); if (IDLE) p.speed = d * 220; else { p.y += d * 30; show(p); } } });
     p.el.addEventListener('click', () => { if (dragged) { dragged = false; return; } if (from || moving) return; history.pushState({ lit: true, art: list.indexOf(p) }, ''); go(p); }); }
   // Going in: the cube turns to face you, then its front opens out into the whole painting
-  const fit = p => { const r = p.el.querySelector('.art').getBoundingClientRect(), side = r.width, w = big.naturalWidth, h = big.naturalHeight, k = side / Math.min(w, h), W = w * k, H = h * k, [px, py] = p.el.dataset.crops.split(',')[0].split(' ').map(v => v / 100), x = (W - side) * px, y = (H - side) * py; return { r, side, W, H, x, y, clip: `inset(${y}px ${W - side - x}px ${H - side - y}px ${x}px)`, at: `translate(${r.left - x}px, ${r.top - y}px)` }; };
+  const fit = p => { const r = p.el.querySelector('.art').getBoundingClientRect(), side = r.width, w = big.naturalWidth, h = big.naturalHeight, k = side / Math.min(w, h), W = w * k, H = h * k, x = (W - side) / 2, y = (H - side) / 2; return { r, side, W, H, x, y, clip: `inset(${y}px ${W - side - x}px ${H - side - y}px ${x}px)`, at: `translate(${r.left - x}px, ${r.top - y}px)` }; };
   const wait = ms => new Promise(done => setTimeout(done, still.matches ? 0 : ms)); let moving = false;
   const free = async () => { while (moving) await new Promise(done => setTimeout(done, 40)); moving = true; };
-  const go = async p => { from = p; await free(); big.src = p.full || await load(p.el.dataset.src); big.alt = p.el.dataset.alt; await big.decode().catch(() => {}); p.home = Math.round(p.y / 360) * 360; if (still.matches) { p.y = p.home; p.x = 0; show(p); } await wait(420);
+  const go = async p => { from = p; sound.wake(); await free(); big.src = p.full || await load(p.el.dataset.src); big.alt = p.el.dataset.alt; await big.decode().catch(() => {}); p.home = Math.round(p.y / 360) * 360; if (still.matches) { p.y = p.home; p.x = 0; show(p); } await wait(420);
     const f = fit(p), k = Math.max(innerWidth / f.W, innerHeight / f.H); big.style.cssText = `transition:none;width:${f.W}px;height:${f.H}px;transform:${f.at};clip-path:${f.clip}`; inside.setAttribute('aria-label', p.el.dataset.title); inside.showModal(); big.getBoundingClientRect(); p.el.classList.add('gone'); big.style.transition = ''; $('.status').textContent = 'Stepping inside…'; inside.classList.add('open', 'loading');
     big.style.transform = `translate(${(innerWidth - f.W * k) / 2}px, ${(innerHeight - f.H * k) / 2}px) scale(${k})`; big.style.clipPath = 'inset(0)'; await wait(1000); moving = false; if (from === p) enter(p); };
   // Only one 3D scene ever exists: it is made here, and thrown away, graphics memory included, on the way out
@@ -153,10 +155,12 @@
     f.onload = () => f.contentWindow.addEventListener('keydown', e => { if (e.key === 'Escape' && !f.contentDocument.fullscreenElement) leave(); });
     const began = performance.now(); while (f === frame && !f.contentWindow?.scene3d) { if (performance.now() - began > 45000) { inside.classList.replace('loading', 'failed'); $('.status').textContent = 'This one didn’t load. Go back and try again.'; return; } await new Promise(done => setTimeout(done, 60)); }
     for (let i = 0; i < 4 && f === frame; i++) await new Promise(done => { requestAnimationFrame(done); setTimeout(done, 400); }); if (f !== frame) return; // let the first pictures be drawn
-    inside.classList.remove('loading'); inside.classList.add('live'); f.contentWindow.focus(); f.contentDocument.getElementById('view').focus({ focusVisible: false }); };
+    inside.classList.remove('loading'); inside.classList.add('live'); const line = f.contentDocument.getElementById('line'); sound.play(p.el.dataset.scene.split('/')[1], line && (() => line.value / line.max)); f.contentWindow.focus(); f.contentDocument.getElementById('view').focus({ focusVisible: false }); };
   const clear = () => { inside.classList.remove('live', 'loading', 'failed'); if (!frame) return; const f = frame; frame = null; try { f.contentWindow.scene3d?.renderer?.setAnimationLoop(null); const view = f.contentDocument.getElementById('view'); view?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} f.remove(); };
-  const out = async () => { const p = from; from = null; await free(); if (inside.classList.contains('live')) { inside.classList.remove('live'); await wait(350); } clear(); const f = fit(p); big.style.width = f.W + 'px'; big.style.height = f.H + 'px'; big.style.transform = f.at; big.style.clipPath = f.clip; p.y = p.home; p.x = 0; show(p); inside.classList.remove('open'); await wait(1050); p.el.classList.remove('gone'); inside.close(); p.home = null; p.speed = IDLE ? 60 : 0; if (!main.inert) p.el.focus({ preventScroll: true, focusVisible: false }); moving = false; };
+  const out = async () => { const p = from; from = null; sound.stop(); await free(); if (inside.classList.contains('live')) { inside.classList.remove('live'); await wait(350); } clear(); const f = fit(p); big.style.width = f.W + 'px'; big.style.height = f.H + 'px'; big.style.transform = f.at; big.style.clipPath = f.clip; p.y = p.home; p.x = 0; show(p); inside.classList.remove('open'); await wait(1050); p.el.classList.remove('gone'); inside.close(); p.home = null; p.speed = IDLE ? 60 : 0; if (!main.inert) p.el.focus({ preventScroll: true, focusVisible: false }); moving = false; };
   const leave = () => { if (from && !leaving) { leaving = true; history.back(); } };
+  // Every artwork has its own sound. Mute is remembered for next time
+  const mute = $('.mute'), label = () => { mute.classList.toggle('off', sound.muted); mute.querySelector('span').textContent = sound.muted ? 'Unmute' : 'Mute'; }; label(); mute.onclick = () => { sound.mute(!sound.muted); label(); };
   $('.leave').onclick = leave; inside.addEventListener('cancel', e => { e.preventDefault(); leave(); }); inside.addEventListener('close', leave);
 </script>
 </body>
