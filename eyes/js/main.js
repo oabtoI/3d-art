@@ -5,11 +5,13 @@ import { buildMonitors } from './monitors3d.js';
 import { buildCave, wallGroup } from './cave.js';
 import { pose } from './motion.js';
 import { lightScene } from './light.js';
+import { loadSaved } from './saved.js';
 
 const $ = id => document.getElementById(id), stage = $('stage');
 const renderer = new THREE.WebGLRenderer({ canvas: $('view') });
 renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; /* shadows refresh every other frame */ renderer.toneMapping = THREE.NoToneMapping;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, W / H, .05, 60);
+await loadSaved(new URL('../shapes.bin', import.meta.url)); // ready-made shapes, when there are any
 const made = buildMonitors(); buildCave(made); scene.add(scene3d);
 const light = lightScene(renderer, scene, camera, made);
 

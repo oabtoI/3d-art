@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><title>The bulb between two worlds</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#24262b;color:#eceae6;font:14px/1.4 system-ui,sans-serif;height:100dvh;display:grid;grid-template-rows:1fr auto;overflow:hidden}
+#stage{position:relative;min-height:0;overflow:hidden}#view{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}#view:active{cursor:grabbing}
+#art{position:absolute;opacity:0;pointer-events:none}
+#seam{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 8px #000;pointer-events:none}
+#seam::after{content:"\2194";position:absolute;top:50%;left:50%;translate:-50% -50%;width:34px;height:34px;border-radius:50%;background:#fff;color:#222;display:grid;place-items:center;font-size:18px}
+nav{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:8px 12px}
+.views{display:flex;flex-wrap:wrap;gap:6px}button{font:inherit;min-height:36px;padding:0 12px;border:0;border-radius:6px;background:#3d4048;color:inherit;cursor:pointer}button:hover{background:#50545e}button[aria-pressed=true]{background:#7a5568}
+label{display:flex;gap:10px;align-items:center}input{width:min(200px,35vw)}:focus-visible{outline:2px solid #e0667c;outline-offset:2px}
+p{margin:0;width:100%;opacity:.75}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="stage"><canvas id="view" tabindex="0" aria-label="3D painted scene of the painting. Drag the line to move between worlds. Drag elsewhere to look, W A S D to move."></canvas><img id="art" src="painting.webp" alt=""><div id="seam"></div></div>
+<nav><div class="views"><button id="walk">Walk in</button><button id="fly" aria-pressed="false">Fly</button><button id="home">Painting view</button><button id="play">Pause motion</button></div>
+<label>Swirl <input id="line" type="range" min="0" max="2000" value="1001" aria-label="Line between the worlds"> Garden</label>
+<label>Fade in painting <input id="mix" type="range" min="0" max="100" value="0"></label>
+<p>Drag the line to move between worlds · Drag elsewhere to look · W A S D or arrows to move · Shift to go faster · F to fly, then Space up and C down</p></nav>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

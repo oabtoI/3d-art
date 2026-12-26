@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { V, px, K, M, add, loft, scene3d, W, H } from './shapes.js';
 import { setJoints, moveBody } from './motion.js';
+import { keep } from './saved.js';
 export const F = 6.1;
 const { hypot, max, min, exp, sqrt, abs } = Math;
 export const mixIn = (a, b, k) => { const h = max(k - Math.abs(a - b), 0) / k; return min(a, b) - h * h * k * .25; };
@@ -79,11 +80,12 @@ export function skin(body, o, n, c) {
 }
 export function buildFigure() {
   setJoints({ near: world(1118, 872, 92), far: world(1122, 872, -92), wrists: [world(1085, 1180, 91), world(1177, 1184, -96)], neck: world(1160, 918, 0), knee: world(0, 1290, 0).y, top: world(0, 900, 0).y, chest: world(1050, 865, 0) });
-  const { points, idx } = skin(body, [452, 772, -170], [312, 228, 122], 2.8), pos = [], nor = [], par = [], col = [];
+  const [pos, nor, par, col, idx] = keep(['15x3', '12x3', '8x3', '10x4', 'whole'], () => { const { points, idx } = skin(body, [452, 772, -170], [312, 228, 122], 2.8), pos = [], nor = [], par = [], col = [];
   for (const [u, v, w] of points) { const P = world(u, v, w), g = slope(u, v, w), G = V(g[0], -g[1], g[2]).normalize(); pos.push(P.x, P.y, P.z); nor.push(G.x, G.y, G.z); par.push(...partAt(u, v, w));
     // folds and hollows: step out from the skin and see how soon other skin is met
     const L = Math.hypot(...g); let shut = 0; for (const [d, k] of [[7, .3], [18, .4], [40, .45]]) shut += k * Math.max(0, 1 - body(u + g[0] / L * d, v + g[1] / L * d, w + g[2] / L * d) / d); const open = Math.max(.3, 1 - shut); 
     // how thin the body is here (fingers, wrists, feet): light shines through those parts. Kept in the colour's fourth number
     const deep = body(u - g[0] / L * 22, v - g[1] / L * 22, w - g[2] / L * 22), t = Math.min(1, Math.max(0, (deep + 20) / 20)); col.push(open * open, open, open, t * t * (3 - 2 * t)); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setAttribute('part', new THREE.Float32BufferAttribute(par, 3)); g.setIndex(idx); moveBody(add(g, M.body));
+    return [pos, nor, par, col, idx]; });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setAttribute('part', new THREE.Float32BufferAttribute(par, 3)); g.setIndex(new THREE.Uint32BufferAttribute(idx, 1)); moveBody(add(g, M.body));
 }

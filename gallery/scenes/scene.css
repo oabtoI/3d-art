@@ -1,0 +1,4 @@
+/* In the gallery each scene fills the whole screen, without its control bar. Added to each copy by sync.sh */
+body { background: #060A20; }
+nav, #wait { display: none; }
+canvas:focus-visible { outline: none; }

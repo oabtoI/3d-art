@@ -4,6 +4,7 @@ import { MONITORS } from './monitors.js';
 import { LETTERS } from './lettering.js';
 import { V, px, M, add, loft, scene3d } from './shapes.js';
 import { flesh, mixIn, skin } from './figure.js';
+import { keep } from './saved.js';
 
 const { sin, cos, abs, max, min, pow, hypot, exp, sqrt, PI } = Math;
 const step = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -33,7 +34,9 @@ function monitor(name, { bulge = .16, frame = .1, taper = .8, lie, relief } = {}
   const n = relief ? relief.grid ?? (relief.fine ? [230, 190] : [150, 126]) : [36, 30], geo = new THREE.PlaneGeometry(2, 2, ...n), P = geo.attributes.position, f = relief?.(onGlass, s, warp, inner), base = [];
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), e = pow(pow(abs(x), 9) + pow(abs(y), 9), 1 / 9), k = e > 1 ? 1 / e : 1, X = x * k, Y = y * k, p = warp(X * inner, Y * inner, 0); base.push([p.x, p.y, surf(X, Y), step(1, .93, max(abs(X), abs(Y)))]); }
   // the glass is shaped once at rest and once for each state it can move to (lids lower, lips apart, fingers up)
-  const bake = k => { const pos = new Float32Array(P.count * 3), col = f?.tone && new Float32Array(P.count * 3), c = new THREE.Color(); base.forEach(([x, y, z, edge], i) => { pos.set([x, y, z + (f ? f.h(x, y, k) * s * edge : 0)], i * 3); if (col) { c.set('#d3d5d6').multiplyScalar(f.tone(x, y, k)); col.set([c.r, c.g, c.b], i * 3); } }); const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.BufferAttribute(pos, 3)); t.setIndex(geo.index); t.computeVertexNormals(); if (col) t.setAttribute('color', new THREE.BufferAttribute(col, 3)); return t.attributes; };
+  const bake = k => { const pos = new Float32Array(P.count * 3), col = f?.tone && new Float32Array(P.count * 3), c = new THREE.Color('#d3d5d6');
+    const [rise, shade] = f ? keep(f.tone ? ['15x1', '12x1'] : ['15x1'], () => [base.map(([x, y, , edge]) => f.h(x, y, k) * s * edge), f.tone && base.map(([x, y]) => f.tone(x, y, k))]) : [];
+    base.forEach(([x, y, z], i) => { const j = i * 3; pos[j] = x; pos[j + 1] = y; pos[j + 2] = z + (f ? rise[i] : 0); if (col) { col[j] = c.r * shade[i]; col[j + 1] = c.g * shade[i]; col[j + 2] = c.b * shade[i]; } }); const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.BufferAttribute(pos, 3)); t.setIndex(geo.index); t.computeVertexNormals(); if (col) t.setAttribute('color', new THREE.BufferAttribute(col, 3)); return t.attributes; };
   Object.assign(geo.attributes, bake(0)); if (f?.states) { const all = f.states.map(bake); geo.morphAttributes = { position: all.map(a => a.position), normal: all.map(a => a.normal), ...(f.tone && { color: all.map(a => a.color) }) }; }
   const glass = add(geo, f?.tone ? M.drawn : M.screen, g); glass.castShadow = !f?.tone; // the drawn reliefs are heavy and their own shadows barely show; their casings still cast
   const act = f?.states && { kind: f.kind, states: f.states, lashes: [] };
@@ -98,16 +101,16 @@ const reachingHand = ({ wrist, reach, across }) => (local, s) => {
       const thumb = [[8, 12, -4, 10.5], [21, 25, -7, 9], [33, 35, -8, 7.4], [43, 42, -7, 7.2], [52, 47, -5.5, 6.4], [60, 50, -5.5, 4.8]];
       const palm = roots.map(([a, b, c]) => tube([[-6, b * .45, 0, 9.5], [16, b * .7, 0, 9.5], [34, b * .92, .5, 8.6], [a, b, c, 7]])), heel = tube([[2, 9, -4, 10], [20, 17, -5, 9.5], [38, 15, -3, 7.5]]), arm = tube([[-54, 0, 0, 14.5], [-45, 0, 0, 14], [-20, 0, 0, 12.5], [-4, 0, 0, 11.5], [8, 0, 0, 11]]), F = fingers.map(tube), T = tube(thumb);
       const field = (u, v, w) => { let d = arm(u, v, w); for (const q of palm) d = mixIn(d, q(u, v, w), 7); d = mixIn(d, heel(u, v, w), 8); d = mixIn(d, T(u, v, w), 6); let f = 99; for (const q of F) f = mixIn(f, q(u, v, w), .7); return mixIn(d, f, 5); };
+      const [idx, light, ...shapes] = keep(['whole', '10x4', ...Array(9).fill('15x3')], () => {
       const { points, idx } = skin(field, [552, 850, -44], [160, 150, 164], 1.25), q = V(0, 0, 0), line = p => new THREE.CatmullRomCurve3(p.map(([a, b, c]) => V(...P(a, b, c))), false, 'centripetal').getSpacedPoints(50), L = [...fingers.map(f => f.slice(1)), thumb].map(line), D = [...F, T];
       const info = points.map(p => { const d = D.map(f => f(...p)), near = min(...d), W = d.map(x => exp(-(x - near) / 1.2)), sum = W.reduce((a, b) => a + b); q.set(...p); return L.map((l, i) => { const share = W[i] / sum; if (share < .02) return [0, 0]; let best = 1e9, at = 0; for (let j = 0; j < 50; j++) { const m = l[j], n = l[j + 1], x = n.x - m.x, y = n.y - m.y, z = n.z - m.z, k = max(0, min(1, ((q.x - m.x) * x + (q.y - m.y) * y + (q.z - m.z) * z) / (x * x + y * y + z * z))), e = (m.x + k * x - q.x) ** 2 + (m.y + k * y - q.y) ** 2 + (m.z + k * z - q.z) ** 2; if (e < best) { best = e; at = (j + k) / 50; } } return [share, at]; }); });
       // states 1-4: a finger closes, little finger first; 5: the thumb closes; 6: the whole arm pushes further out; 7: it swings sideways; 8: the hand lifts at the wrist
       const shift = (K, p, i) => { const rel = p.map((x, j) => x - wrist[j]), a = dot(rel, A), out = step(-62, -5, a), hand = step(-14, 60, a) * max(0, a + 14) / 74;
         if (K === 6) return [15 * out, 0, 0]; if (K === 7) return [0, 9 * out * (.5 + .5 * hand), 0]; if (K === 8) return [-3 * hand * hand, 0, 17 * hand];
         const [share, t] = info[i][K - 1]; if (K === 5) { const e = share * step(.25, 1, t); return [3 * e, -15 * e, -9 * e]; } const l = len[K - 1] * share; return [-.8 * l * t * t, 0, -.66 * l * pow(t, 1.25)]; };
-      const bake = K => { const pos = []; points.forEach((p, i) => { let [u, v, w] = p; if (K) { const [a, b, c] = shift(K, p, i); u += a * A[0] + b * Bx[0] + c * C[0]; v += a * A[1] + b * Bx[1] + c * C[1]; w += a * A[2] + b * Bx[2] + c * C[2]; } pos.push(O.x + X.x * (u - wrist[0]) + Y.x * (v - wrist[1]), O.y + X.y * (u - wrist[0]) + Y.y * (v - wrist[1]), base + w * one); });
-        const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); t.setIndex(idx); t.computeVertexNormals(); return t; };
-      const geo = bake(0); geo.setAttribute('color', new THREE.Float32BufferAttribute(info.flatMap(f => [1, 1, 1, min(1, .22 + f.reduce((a, [share, t]) => a + share * step(0, .7, t), 0) * .75)]), 4)); // fingers let light through
-      const all = [1, 2, 3, 4, 5, 6, 7, 8].map(k => bake(k).attributes); geo.morphAttributes = { position: all.map(a => a.position), normal: all.map(a => a.normal) };
+      const bake = K => { const pos = []; points.forEach((p, i) => { let [u, v, w] = p; if (K) { const [a, b, c] = shift(K, p, i); u += a * A[0] + b * Bx[0] + c * C[0]; v += a * A[1] + b * Bx[1] + c * C[1]; w += a * A[2] + b * Bx[2] + c * C[2]; } pos.push(O.x + X.x * (u - wrist[0]) + Y.x * (v - wrist[1]), O.y + X.y * (u - wrist[0]) + Y.y * (v - wrist[1]), base + w * one); }); return pos; };
+      return [idx, info.flatMap(f => [1, 1, 1, min(1, .22 + f.reduce((a, [share, t]) => a + share * step(0, .7, t), 0) * .75)]), ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map(bake)]; }); // the colour lets light through the fingers
+      const [geo, ...rest] = shapes.map(pos => { const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); t.setIndex(new THREE.Uint32BufferAttribute(idx, 1)); t.computeVertexNormals(); return t; }), all = rest.map(t => t.attributes); geo.setAttribute('color', new THREE.Float32BufferAttribute(light, 4)); geo.morphAttributes = { position: all.map(a => a.position), normal: all.map(a => a.normal) };
       return { kind: 'reach', mesh: add(geo, M.hand, g) }; } }; };
 // Raised brush strokes that follow the traced handwriting
 const writing = name => Object.assign((local, s) => { const segs = [], bin = new Map(), G = .06 * s;
