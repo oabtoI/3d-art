@@ -208,7 +208,7 @@ for (const o of [groundSeam, cliff]) o.userData.noMirror = true;
 mirror = makeMirror(renderer, scene);
 frame();
 moveLine(line);
-// open a step to one side and above, so the depth of the model shows at once
-setWalking(true); pos.set(-4.5, 3.9, -3.2); yaw = -.45; pitch = -.2;
+// open on the line between the worlds, with the bulb in the middle
+setWalking(true); pos.set(0, EYE, -2.6); yaw = 0; pitch = -.09;
 renderer.setAnimationLoop(tick);
 window.scene3d = { tick, pos, moveLine, setWalking, look: (y, p) => { yaw = y; pitch = p; }, info: renderer.info, step: s => { time += s; } };
