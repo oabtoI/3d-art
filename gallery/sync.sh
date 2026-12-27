@@ -1,23 +1,20 @@
 #!/bin/sh
-# Copies the latest version of each 3D scene into the gallery. Run it after changing a scene.
+# Copies the latest version of each 3D scene into the gallery, in a form that loads quickly. Run it after changing a scene.
+# It needs Node, and Google Chrome for the last step.
 set -e
 cd "$(dirname "$0")/.."
-for scene in eyes big-eye lightbulb; do
-  mkdir -p "gallery/scenes/$scene/js"
-  rsync -a --delete "$scene/js/" "gallery/scenes/$scene/js/"
-  rsync -a --exclude js --exclude '*.mjs' --exclude .DS_Store "$scene/" "gallery/scenes/$scene/"
-  # no control bar in the gallery, and a sharpness that keeps things smooth
-  sed 's#</head>#<link rel="stylesheet" href="../scene.css"><script src="../pace.js"></script></head>#' "$scene/index.html" > "gallery/scenes/$scene/index.html"
-done
-# the watcher's shadows are the slowest part of its picture: refresh them every other picture instead of every one
-main=gallery/scenes/big-eye/js/main.js
-sed -i.old 's#^  clock.value = time;#  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (tick.n = (tick.n || 0) + 1) % 2 === 1;\
-&#' "$main" && rm "$main.old"
-grep -q 'tick.n' "$main" || echo "big-eye: main.js has changed, so its shadows are redrawn every picture again"
-# save the slow shapes of the eyes scene, so visitors don't wait for them
 work=$(mktemp -d)
-cp -R eyes/js "$work/js"
+trap 'rm -rf "$work"' EXIT
 echo '{"type":"module"}' > "$work/package.json"
-(cd "$work" && npm install --silent --no-audit --no-fund three@0.172.0)
-node gallery/save-shapes.mjs "$work" gallery/scenes/eyes/shapes.bin
-rm -rf "$work"
+(cd "$work" && npm install --silent --no-audit --no-fund three@0.172.0 esbuild@0.25.0 puppeteer-core@24)
+for scene in eyes big-eye lightbulb; do
+  mkdir -p "$work/$scene" "gallery/scenes/$scene"
+  cp -R "$scene/js" "$scene/index.html" "$work/$scene/"
+done
+cp gallery/save-shapes.mjs gallery/speed-up.mjs gallery/save-programs.mjs "$work/"
+# save the slow shapes of the eyes scene, so visitors don't wait for them
+node "$work/save-shapes.mjs" "$work/eyes" "$work/shapes.bin"
+# quicker steps, one packed file per scene
+node "$work/speed-up.mjs" "$work" gallery/scenes
+# note down the graphics programs each scene uses, so the gallery can prepare them before anyone clicks
+node "$work/save-programs.mjs" gallery

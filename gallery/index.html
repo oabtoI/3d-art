@@ -104,13 +104,18 @@
 <script type="module">
   import { floating } from './start.js';
   import { player } from './sound.js';
+  import { preparer } from './warm.js';
   const $ = s => document.querySelector(s), body = document.body, main = $('main'), inside = $('.inside'), big = $('.inside img');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const layer = floating($('.bits'), $('.cover'), still.matches, [$('.words'), $('.site')]); layer.play();
-  const lights = on => { body.classList.toggle('dark', !on); if (on && IDLE) list.forEach((p, i) => p.speed = 420 - i * 60); main.inert = !on; $('.start').inert = on; if (on) { setTimeout(() => body.classList.contains('dark') || layer.stop(), 1000); setTimeout(fetchAhead, 1500); } else { scrollTo(0, 0); layer.play(); } (on ? $('.piece') : $('#start')).focus({ preventScroll: true, focusVisible: false }); };
-  // While someone picks a cube, quietly fetch the big files the scenes need, so the way in is short
-  const THREE = 'https://cdn.jsdelivr.net/npm/three@0.172.0/build/'; let fetched = false;
-  const fetchAhead = () => { if (fetched || navigator.connection?.saveData) return; fetched = true; for (const url of [THREE + 'three.module.js', THREE + 'three.core.js', 'scenes/eyes/shapes.bin']) fetch(url, { priority: 'low' }).then(r => r.arrayBuffer()).catch(() => {}); };
+  const lights = on => { body.classList.toggle('dark', !on); if (on && IDLE) list.forEach((p, i) => p.speed = 420 - i * 60); main.inert = !on; $('.start').inert = on; if (on) { setTimeout(() => body.classList.contains('dark') || layer.stop(), 1000); setTimeout(fetchAhead, 600); } else { scrollTo(0, 0); layer.play(); } (on ? $('.piece') : $('#start')).focus({ preventScroll: true, focusVisible: false }); };
+  // While someone looks around, quietly get the artworks ready, so the way in is short: the small files at the start page, the big one at the cubes
+  // Each small job can hold up a picture, so they wait while the cursor moves or a cube is being turned
+  let stirred = 0, over = null; for (const n of ['pointermove', 'pointerdown', 'wheel', 'keydown']) addEventListener(n, () => stirred = performance.now(), { passive: true, capture: true });
+  for (const el of document.querySelectorAll('.piece')) { el.addEventListener('pointerenter', () => over = el.dataset.scene.split('/')[1]); el.addEventListener('pointerleave', () => over = null); }
+  const ahead = preparer({ first: () => over, may: () => !inside.open && performance.now() - stirred > (over || body.classList.contains('dark') ? 500 : 1500) }), thrifty = navigator.connection?.saveData; let fetched = false;
+  addEventListener('load', () => setTimeout(() => { if (!thrifty) { ahead.fetch(false); ahead.begin(); } }, 1200));
+  const fetchAhead = () => { if (fetched || thrifty) return; fetched = true; ahead.fetch(true); };
   $('#start').onclick = () => { history.pushState({ lit: true }, ''); lights(true); };
   // Water in the glass buttons: ripples spread from the cursor while it moves over them, and only then
   for (const g of document.querySelectorAll('.glass')) { const water = document.createElement('span'); water.className = 'water'; water.setAttribute('aria-hidden', 'true'); water.innerHTML = '<i></i><i></i>'; g.prepend(water); let at = null;
@@ -146,13 +151,17 @@
   const fit = p => { const r = p.el.querySelector('.art').getBoundingClientRect(), side = r.width, w = big.naturalWidth, h = big.naturalHeight, k = side / Math.min(w, h), W = w * k, H = h * k, x = (W - side) / 2, y = (H - side) / 2; return { r, side, W, H, x, y, clip: `inset(${y}px ${W - side - x}px ${H - side - y}px ${x}px)`, at: `translate(${r.left - x}px, ${r.top - y}px)` }; };
   const wait = ms => new Promise(done => setTimeout(done, still.matches ? 0 : ms)); let moving = false;
   const free = async () => { while (moving) await new Promise(done => setTimeout(done, 40)); moving = true; };
-  const go = async p => { from = p; sound.wake(); await free(); big.src = p.full || await load(p.el.dataset.src); big.alt = p.el.dataset.alt; await big.decode().catch(() => {}); p.home = Math.round(p.y / 360) * 360; if (still.matches) { p.y = p.home; p.x = 0; show(p); } await wait(420);
+  const go = async p => { from = p; sound.wake(); await free(); open(p); big.src = p.full || await load(p.el.dataset.src); big.alt = p.el.dataset.alt; await big.decode().catch(() => {}); p.home = Math.round(p.y / 360) * 360; if (still.matches) { p.y = p.home; p.x = 0; show(p); } await wait(420);
     const f = fit(p), k = Math.max(innerWidth / f.W, innerHeight / f.H); big.style.cssText = `transition:none;width:${f.W}px;height:${f.H}px;transform:${f.at};clip-path:${f.clip}`; inside.setAttribute('aria-label', p.el.dataset.title); inside.showModal(); big.getBoundingClientRect(); p.el.classList.add('gone'); big.style.transition = ''; $('.status').textContent = 'Stepping inside…'; inside.classList.add('open', 'loading');
     big.style.transform = `translate(${(innerWidth - f.W * k) / 2}px, ${(innerHeight - f.H * k) / 2}px) scale(${k})`; big.style.clipPath = 'inset(0)'; await wait(1000); moving = false; if (from === p) enter(p); };
   // Only one 3D scene ever exists: it is made here, and thrown away, graphics memory included, on the way out
   let frame = null;
-  const enter = async p => { const f = frame = document.createElement('iframe'); f.title = p.el.dataset.title + ', in 3D'; f.allow = 'fullscreen'; f.src = p.el.dataset.scene; inside.prepend(f);
-    f.onload = () => f.contentWindow.addEventListener('keydown', e => { if (e.key === 'Escape' && !f.contentDocument.fullscreenElement) leave(); });
+  // It starts loading at the click, behind the opening animation, and saves its heavy work for when that has finished
+  let settled = Promise.resolve(), settle = () => {};
+  window.scenes = { calm: () => settled, ready: name => ahead.ready(name) };
+  const open = p => { settled = new Promise(done => settle = done); ahead.ready(p.el.dataset.scene.split('/')[1]); const f = frame = document.createElement('iframe'); f.title = p.el.dataset.title + ', in 3D'; f.allow = 'fullscreen'; f.src = p.el.dataset.scene; inside.prepend(f);
+    f.onload = () => f.contentWindow.addEventListener('keydown', e => { if (e.key === 'Escape' && !f.contentDocument.fullscreenElement) leave(); }); };
+  const enter = async p => { const f = frame; settle();
     const began = performance.now(); while (f === frame && !f.contentWindow?.scene3d) { if (performance.now() - began > 45000) { inside.classList.replace('loading', 'failed'); $('.status').textContent = 'This one didn’t load. Go back and try again.'; return; } await new Promise(done => setTimeout(done, 60)); }
     for (let i = 0; i < 4 && f === frame; i++) await new Promise(done => { requestAnimationFrame(done); setTimeout(done, 400); }); if (f !== frame) return; // let the first pictures be drawn
     inside.classList.remove('loading'); inside.classList.add('live'); const line = f.contentDocument.getElementById('line'); sound.play(p.el.dataset.scene.split('/')[1], line && (() => line.value / line.max)); f.contentWindow.focus(); f.contentDocument.getElementById('view').focus({ focusVisible: false }); };

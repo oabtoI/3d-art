@@ -32,7 +32,7 @@ I was thoroughly impressed by the 3D modeling abilities of Anthropic's Opus 5.6,
 - **`big-eye/`** is "The watcher over the beds".
 - **`lightbulb/`** is "The bulb between two worlds". Drag the line to move between the worlds; the sound follows it.
 
-The website uses its own copies of the scenes, in `gallery/scenes/`. After changing a scene, refresh the copies (this needs Node.js):
+The website uses its own packed copies of the scenes, in `gallery/scenes/`, made to open quickly: the slow shapes are worked out ahead of time, each scene is one small file, and the graphics are prepared in the background while you look at the cubes. After changing a scene, refresh the copies (this needs Node.js and Google Chrome, and takes about half a minute):
 
 ```bash
 gallery/sync.sh
