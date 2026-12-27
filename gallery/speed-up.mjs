@@ -70,6 +70,13 @@ swap('eyes/js/main.js',
   ["await loadSaved(new URL('../shapes.bin', import.meta.url)); // ready-made shapes, when there are any\n", ''],
   ['const made = buildMonitors(); buildCave(made); scene.add', 'scene.add']);
 
+// ---- phones held upright ----
+// A tall, narrow screen would cut off the sides, so these two look a little wider there; the eyes scene comes closer instead of leaving the top and bottom empty
+const tall = (across, most) => `camera.fov = Math.min(${most}, Math.max(70, 2 * Math.atan(Math.tan(${across} * Math.PI / 360) / camera.aspect) * 180 / Math.PI));`;
+swap('big-eye/js/main.js', ['camera.fov = 70;', tall(48, 84)]);
+swap('lightbulb/js/main.js', ['camera.fov = 70;', tall(58, 94)]);
+swap('eyes/js/main.js', ['2 * Math.atan(t * (W / H) / a)', '2 * Math.atan(t * (W / H) * Math.min(1, Math.max(.87, a)) / a)']);
+
 // Work out the slow answers with the scenes' own code. Only shapes matter here, so drawing on a canvas does nothing
 const dots = new Uint8ClampedArray(1024 * 1024 * 4), nothing = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : k === 'data' ? dots : nothing, set: () => true, apply: () => nothing });
 globalThis.document = { createElement: () => ({ getContext: () => nothing }) };

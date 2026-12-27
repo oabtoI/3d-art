@@ -57,7 +57,7 @@
   #start { margin-top: 32px; }
   .back { position: fixed; left: 64px; top: 32px; z-index: 1; opacity: 1; transition: opacity .6s .3s var(--move), transform .5s var(--move), border-color 1.4s var(--move); } .dark .back { opacity: 0; transition-delay: 0s; } .back.glass:hover svg { transform: translateX(-4px); }
 
-  .hint { text-align: center; text-wrap: balance; color: var(--ice); transition: opacity .8s .5s var(--move); } .dark .hint { opacity: 0; transition: opacity .3s var(--move); }
+  .hint { text-align: center; text-wrap: balance; color: var(--ice); transition: opacity .8s .5s var(--move); } .dark .hint { opacity: 0; transition: opacity .3s var(--move); } .tap { display: none; } @media (hover: none) { .click { display: none; } .tap { display: inline; } }
 
   /* Going in: the chosen painting grows until it fills the screen */
   .inside { position: fixed; inset: 0; z-index: 4; border: 0; padding: 0; width: 100%; height: 100%; max-width: none; max-height: none; background: none; color: #fff; overflow: hidden; }
@@ -71,14 +71,24 @@
   .open .leave { opacity: 1; transition-delay: .4s, 0s, 0s; } .leave { left: 64px; top: 32px; display: inline-flex; align-items: center; gap: 8px; } .leave:hover { background: rgb(30 42 92 / .9); } .leave:active { transform: scale(.98); } .leave svg { width: 20px; height: 20px; }
   .mute { left: auto; right: 64px; } .mute .cross, .mute.off .waves { display: none; } .mute.off .cross { display: inline; }
   .status { left: 50%; top: 50%; translate: -50% -50%; width: max-content; max-width: calc(100% - 48px); text-align: center; pointer-events: none; } .loading .status { opacity: 1; animation: breathe 1.8s ease-in-out infinite alternate; } .failed .status { opacity: 1; } @keyframes breathe { from { opacity: 1; } to { opacity: .55; } }
-  @media (max-width: 760px) {
-    main { padding: 88px 24px 24px; gap: 28px; justify-content: flex-start; }
-    .wall { --side: min(52vw, 27svh); flex-direction: column; gap: 96px; padding: 0 0 96px; } .piece { width: 100%; }
-    .back { left: 24px; top: 16px; }
-    .site { right: 24px; top: 8px; }
-    .words { left: 24px; right: 24px; top: auto; bottom: 32px; transform: none; width: auto; } .name { font-size: min(25vw, 9rem, 17svh); } .words p { margin-top: 32px; } #start { margin-top: 24px; }
-    .dark .piece:nth-child(1) { transform: translate(calc(var(--side) * -.44), calc(28svh - 120px - var(--side) * .5)) scale(.6); } .dark .piece:nth-child(2) { transform: translate(0, calc(12svh - 216px - var(--side) * 1.5)) scale(.6); } .dark .piece:nth-child(3) { transform: translate(calc(var(--side) * .44), calc(28svh - 312px - var(--side) * 2.5)) scale(.6); }
-    .leave { left: 24px; top: 16px; } .mute { left: auto; right: 24px; }
+  /* A phone held upright: the cubes sit above the words on the start page, then settle in a zigzag that fits the screen without scrolling */
+  @media (max-width: 760px) and (max-aspect-ratio: 5/4) {
+    main { padding: 88px 24px 24px; gap: 28px; justify-content: flex-start; overflow: clip; }
+    .wall { --side: min(41vw, (100svh - 168px) * .36); --drop: min((100svh - 180px - var(--side)) / 2, var(--side) * 1.45); --out: calc(var(--side) * .5); position: relative; display: block; height: calc(var(--side) + var(--drop) * 2); }
+    .piece { position: absolute; left: calc(50% - var(--side) / 2 + var(--x)); top: calc(var(--drop) * var(--row)); }
+    .piece:nth-child(1) { --row: 0; --x: calc(var(--out) * -1); --x0: calc(var(--big) * -.62); --y0: .52; } .piece:nth-child(2) { --row: 1; --x: var(--out); --x0: 0px; --y0: -.52; } .piece:nth-child(3) { --row: 2; --x: calc(var(--out) * -1); --x0: calc(var(--big) * .62); --y0: .52; }
+    .words { left: 24px; right: 24px; top: auto; bottom: 32px; transform: none; width: auto; } .name { font-size: min(23vw, 9rem, 14svh); } .words p { margin-top: 24px; font-size: 1rem; line-height: 1.5rem; } #start { margin-top: 20px; }
+    /* --room is the space between the link and the title; --big is how large a cube can be there */
+    .wall { --room: max(120px, 100svh - 284px - min(23vw, 9rem, 14svh) * 1.72); --big: min(var(--room) * .44, 36vw); }
+    .dark .piece:nth-child(n) { transform: translate(calc(var(--x0) - var(--x)), calc(48px + var(--room) / 2 + var(--big) * var(--y0) - 144px - var(--drop) * var(--row) - var(--side) / 2)) scale(tan(atan2(var(--big), var(--side)))); }
+    .back, .leave { left: 24px; top: 16px; } .site { right: 24px; top: 8px; font-size: min(.875rem, 3.6vw); white-space: nowrap; } .mute { left: auto; right: 24px; }
+  }
+  /* A phone held sideways: the title on one line, and the hint level with the back button */
+  @media (max-height: 500px) and (min-aspect-ratio: 5/4) {
+    main { padding: 25px 64px 16px; gap: 16px; justify-content: flex-start; } .wall { --side: min(46svh, (100vw - 128px) / 4.4); flex: 1; }
+    .words { width: 40vw; transform: translateY(-45%); } .name { font-size: min(19svh, 8.6vw); } .name span { display: inline; } .words p { margin-top: 20px; font-size: 1rem; line-height: 1.5rem; } #start { margin-top: 20px; }
+    .dark .piece:nth-child(1) { transform: translate(calc(8vw + var(--step)), calc(17vh - 20px)) scale(.8); } .dark .piece:nth-child(2) { transform: translate(24vw, calc(-20vh - 10px)) scale(.8); } .dark .piece:nth-child(3) { transform: translate(calc(37vw - var(--step)), calc(17vh - 20px)) scale(.8); }
+    .back, .leave { top: 16px; } .site { top: 8px; }
   }
   @media (prefers-reduced-motion: reduce) { .name, .water i, .loading .status { animation: none; } .hint { transition: none; } .art, .piece, .inside img, .glass, .water, .glass svg { transition-property: opacity; } }
 </style>
@@ -87,7 +97,7 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="water" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".022 .045" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="34" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation=".7"/></filter></svg>
 <main inert>
   <button class="back glass button-lg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg>Go back</button>
-  <h2 class="hint button-lg">Click any artwork to explore :)</h2>
+  <h2 class="hint button-lg"><span class="click">Click</span><span class="tap">Tap</span> any artwork to explore :)</h2>
   <section class="wall" aria-label="Paintings">
     <button class="piece" data-title="Eyes for sale" data-src="images/eyes.jpg" data-scene="scenes/eyes/" data-alt="Painting of hanging televisions showing eyes and lips around a glowing bent figure" aria-label="Eyes for sale. A cave of watching televisions. Step inside"><span class="art"><span class="floor"></span><span class="cube"></span></span></button>
     <button class="piece" data-title="The watcher over the beds" data-src="images/watcher.jpg" data-scene="scenes/big-eye/" data-alt="Painting of a winged creature covered in eyes floating above a hill of empty beds" aria-label="The watcher over the beds. Winged eyes above empty beds. Step inside"><span class="art"><span class="floor"></span><span class="cube"></span></span></button>
